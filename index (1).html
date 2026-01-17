@@ -1,0 +1,1628 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mobile Repair Shop - Inventory Manager</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Tesseract.js for OCR -->
+    <script src="https://cdn.jsdelivr.net/npm/tesseract.js@v5/dist/tesseract.min.js"></script>
+    <style>
+        /* Global Styles */
+        :root {
+            --primary-color: #4285f4;
+            --primary-dark: #2a75f3;
+            --secondary-color: #34a853;
+            --danger-color: #ea4335;
+            --warning-color: #fbbc04;
+            --text-primary: #202124;
+            --text-secondary: #5f6368;
+            --background-color: #f8f9fa;
+            --card-background: #ffffff;
+            --border-color: #dadce0;
+            --shadow: 0 1px 2px 0 rgba(60, 64, 67, 0.3), 0 1px 3px 1px rgba(60, 64, 67, 0.15);
+            --shadow-hover: 0 1px 3px 0 rgba(60, 64, 67, 0.3), 0 4px 8px 3px rgba(60, 64, 67, 0.15);
+            --radius: 12px;
+            --radius-sm: 8px;
+            --header-height: 56px;
+            --footer-height: 80px;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Roboto', 'Segoe UI', Arial, sans-serif;
+        }
+
+        body {
+            background-color: var(--background-color);
+            color: var(--text-primary);
+            max-width: 100%;
+            overflow-x: hidden;
+            line-height: 1.5;
+        }
+
+        /* Header */
+        .header {
+            background-color: var(--card-background);
+            height: var(--header-height);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 16px;
+            box-shadow: var(--shadow);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .header-title {
+            font-size: 1.25rem;
+            font-weight: 500;
+            color: var(--primary-color);
+        }
+
+        .header-title i {
+            margin-right: 8px;
+        }
+
+        /* Screen Container */
+        .screen-container {
+            min-height: calc(100vh - var(--header-height) - var(--footer-height));
+            padding: 16px;
+            max-width: 800px;
+            margin: 0 auto;
+            width: 100%;
+        }
+
+        /* Screen Management */
+        .screen {
+            display: none;
+        }
+
+        .screen.active {
+            display: block;
+            animation: fadeIn 0.3s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        /* Search Bar */
+        .search-container {
+            margin-bottom: 20px;
+            position: relative;
+        }
+
+        .search-input {
+            width: 100%;
+            padding: 14px 16px 14px 44px;
+            border-radius: var(--radius);
+            border: 1px solid var(--border-color);
+            background-color: var(--card-background);
+            font-size: 1rem;
+            box-shadow: var(--shadow);
+            transition: box-shadow 0.2s;
+        }
+
+        .search-input:focus {
+            outline: none;
+            box-shadow: 0 1px 6px rgba(32, 33, 36, 0.28);
+            border-color: var(--primary-color);
+        }
+
+        .search-icon {
+            position: absolute;
+            left: 16px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--text-secondary);
+        }
+
+        /* Button Styles */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 14px 24px;
+            border-radius: var(--radius-sm);
+            border: none;
+            font-size: 1rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+            box-shadow: var(--shadow);
+        }
+
+        .btn-primary {
+            background-color: var(--primary-color);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background-color: var(--primary-dark);
+            box-shadow: var(--shadow-hover);
+        }
+
+        .btn-secondary {
+            background-color: var(--secondary-color);
+            color: white;
+        }
+
+        .btn-secondary:hover {
+            background-color: #2e8b47;
+            box-shadow: var(--shadow-hover);
+        }
+
+        .btn-danger {
+            background-color: var(--danger-color);
+            color: white;
+        }
+
+        .btn-danger:hover {
+            background-color: #d33426;
+            box-shadow: var(--shadow-hover);
+        }
+
+        .btn-warning {
+            background-color: var(--warning-color);
+            color: white;
+        }
+
+        .btn-warning:hover {
+            background-color: #e0a800;
+            box-shadow: var(--shadow-hover);
+        }
+
+        .btn-outline {
+            background-color: transparent;
+            border: 1px solid var(--border-color);
+            color: var(--text-primary);
+        }
+
+        .btn-outline:hover {
+            background-color: rgba(0, 0, 0, 0.04);
+        }
+
+        .btn i {
+            margin-right: 8px;
+        }
+
+        .btn-block {
+            width: 100%;
+        }
+
+        /* Button Group */
+        .button-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-bottom: 24px;
+        }
+
+        /* Card Styles */
+        .card {
+            background-color: var(--card-background);
+            border-radius: var(--radius);
+            padding: 16px;
+            margin-bottom: 16px;
+            box-shadow: var(--shadow);
+            transition: transform 0.2s, box-shadow 0.2s;
+            border: 1px solid var(--border-color);
+        }
+
+        .card:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-hover);
+        }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+
+        .card-title {
+            font-size: 1.125rem;
+            font-weight: 500;
+            color: var(--text-primary);
+        }
+
+        .card-subtitle {
+            font-size: 0.875rem;
+            color: var(--text-secondary);
+        }
+
+        .card-content {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .quantity-badge {
+            background-color: var(--primary-color);
+            color: white;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.875rem;
+            font-weight: 500;
+        }
+
+        /* Form Styles */
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 500;
+            color: var(--text-primary);
+        }
+
+        .form-input {
+            width: 100%;
+            padding: 14px 16px;
+            border-radius: var(--radius-sm);
+            border: 1px solid var(--border-color);
+            background-color: var(--card-background);
+            font-size: 1rem;
+            transition: border-color 0.2s;
+        }
+
+        .form-input:focus {
+            outline: none;
+            border-color: var(--primary-color);
+        }
+
+        /* Camera Preview */
+        .camera-container {
+            width: 100%;
+            margin-bottom: 20px;
+            position: relative;
+        }
+
+        .camera-preview {
+            width: 100%;
+            height: 300px;
+            background-color: #333;
+            border-radius: var(--radius);
+            overflow: hidden;
+            position: relative;
+        }
+
+        .camera-video {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .camera-placeholder {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: white;
+        }
+
+        .camera-placeholder i {
+            font-size: 4rem;
+            margin-bottom: 16px;
+            opacity: 0.8;
+        }
+
+        .camera-controls {
+            display: flex;
+            justify-content: center;
+            gap: 12px;
+            margin-top: 16px;
+        }
+
+        .camera-capture-btn {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            background-color: white;
+            border: 4px solid var(--primary-color);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+        }
+
+        .camera-capture-btn i {
+            color: var(--primary-color);
+            font-size: 1.5rem;
+        }
+
+        /* OCR Results */
+        .ocr-results {
+            margin-top: 24px;
+        }
+
+        .ocr-result-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 16px;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .ocr-result-item:last-child {
+            border-bottom: none;
+        }
+
+        /* Loading Spinner */
+        .spinner {
+            display: inline-block;
+            width: 40px;
+            height: 40px;
+            border: 4px solid rgba(0, 0, 0, 0.1);
+            border-radius: 50%;
+            border-top-color: var(--primary-color);
+            animation: spin 1s ease-in-out infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .loading-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: rgba(255, 255, 255, 0.9);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            display: none;
+        }
+
+        .loading-text {
+            margin-top: 16px;
+            color: var(--text-primary);
+            font-weight: 500;
+        }
+
+        /* Item Details */
+        .details-list {
+            margin: 20px 0;
+        }
+
+        .detail-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 12px 0;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .detail-item:last-child {
+            border-bottom: none;
+        }
+
+        .detail-label {
+            font-weight: 500;
+            color: var(--text-primary);
+        }
+
+        .detail-value {
+            color: var(--text-secondary);
+        }
+
+        /* Ad Placeholder */
+        .ad-placeholder {
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            border-radius: var(--radius);
+            padding: 20px;
+            text-align: center;
+            margin-top: 24px;
+            border: 1px dashed var(--border-color);
+        }
+
+        .ad-placeholder i {
+            font-size: 2.5rem;
+            color: var(--text-secondary);
+            margin-bottom: 12px;
+        }
+
+        .ad-text {
+            color: var(--text-secondary);
+            font-size: 0.875rem;
+        }
+
+        /* Footer */
+        .footer {
+            background-color: var(--card-background);
+            padding: 16px;
+            box-shadow: 0 -1px 4px rgba(0, 0, 0, 0.1);
+            position: sticky;
+            bottom: 0;
+            z-index: 100;
+        }
+
+        .nav-tabs {
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+        }
+
+        .nav-tab {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 8px 12px;
+            border-radius: var(--radius-sm);
+            color: var(--text-secondary);
+            text-decoration: none;
+            font-size: 0.75rem;
+            transition: all 0.2s;
+            flex: 1;
+            max-width: 100px;
+        }
+
+        .nav-tab i {
+            font-size: 1.25rem;
+            margin-bottom: 4px;
+        }
+
+        .nav-tab.active {
+            color: var(--primary-color);
+            background-color: rgba(66, 133, 244, 0.08);
+        }
+
+        .nav-tab:hover {
+            background-color: rgba(0, 0, 0, 0.04);
+        }
+
+        /* Empty State */
+        .empty-state {
+            text-align: center;
+            padding: 40px 20px;
+            color: var(--text-secondary);
+        }
+
+        .empty-state i {
+            font-size: 4rem;
+            margin-bottom: 16px;
+            opacity: 0.5;
+        }
+
+        /* Responsive */
+        @media (min-width: 768px) {
+            .screen-container {
+                padding: 24px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Loading Overlay -->
+    <div class="loading-overlay" id="loading-overlay">
+        <div class="spinner"></div>
+        <div class="loading-text" id="loading-text">Processing...</div>
+    </div>
+
+    <!-- Header -->
+    <header class="header">
+        <h1 class="header-title"><i class="fas fa-mobile-alt"></i> Mobile Repair Shop</h1>
+        <button class="btn btn-outline" id="add-manual-btn-header" style="display: none;">
+            <i class="fas fa-plus"></i> Add
+        </button>
+    </header>
+
+    <!-- Main Content Container -->
+    <main class="screen-container">
+        <!-- Home Screen -->
+        <section id="home-screen" class="screen active">
+            <div class="search-container">
+                <i class="fas fa-search search-icon"></i>
+                <input type="text" class="search-input" id="search-input" placeholder="Search models...">
+            </div>
+
+            <div class="button-group">
+                <button class="btn btn-primary" id="scan-btn">
+                    <i class="fas fa-camera"></i> Scan Models
+                </button>
+                <button class="btn btn-secondary" id="add-manual-btn">
+                    <i class="fas fa-plus-circle"></i> Add Manually
+                </button>
+            </div>
+
+            <h2 style="margin-bottom: 16px; font-weight: 500;">Saved Models</h2>
+            
+            <div id="models-list">
+                <!-- Models will be dynamically loaded here -->
+            </div>
+
+            <div class="ad-placeholder">
+                <i class="fas fa-ad"></i>
+                <p class="ad-text">Advertisement placeholder</p>
+            </div>
+        </section>
+
+        <!-- Scan Screen -->
+        <section id="scan-screen" class="screen">
+            <h2 style="margin-bottom: 20px; font-weight: 500;">Scan Models</h2>
+            
+            <div class="camera-container">
+                <div class="camera-preview" id="camera-preview">
+                    <div class="camera-placeholder" id="camera-placeholder">
+                        <i class="fas fa-camera"></i>
+                        <p>Camera preview will appear here</p>
+                    </div>
+                    <video class="camera-video" id="camera-video" autoplay playsinline style="display: none;"></video>
+                    <canvas id="camera-canvas" style="display: none;"></canvas>
+                </div>
+                
+                <div class="camera-controls">
+                    <button class="btn btn-outline" id="toggle-camera-btn">
+                        <i class="fas fa-sync-alt"></i> Switch Camera
+                    </button>
+                    <div class="camera-capture-btn" id="capture-btn">
+                        <i class="fas fa-camera"></i>
+                    </div>
+                    <button class="btn btn-outline" id="upload-image-btn">
+                        <i class="fas fa-upload"></i> Upload
+                    </button>
+                </div>
+            </div>
+
+            <div class="ocr-results" id="ocr-results">
+                <h3 style="margin-bottom: 16px; font-weight: 500;">Detected Models</h3>
+                <!-- OCR results will appear here -->
+            </div>
+
+            <div style="display: flex; gap: 12px; margin-top: 24px;">
+                <button class="btn btn-outline" id="back-from-scan">
+                    <i class="fas fa-arrow-left"></i> Back
+                </button>
+                <button class="btn btn-secondary" id="save-all-btn" style="flex: 1;">
+                    <i class="fas fa-save"></i> Save All Models
+                </button>
+            </div>
+        </section>
+
+        <!-- Add Item Manually Screen -->
+        <section id="add-screen" class="screen">
+            <h2 style="margin-bottom: 20px; font-weight: 500;">Add Item Manually</h2>
+            
+            <form id="add-item-form">
+                <div class="form-group">
+                    <label class="form-label" for="model-name">Model Name *</label>
+                    <input type="text" class="form-input" id="model-name" placeholder="e.g., iPhone 12 Screen" required>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="price">Price ($) *</label>
+                    <input type="number" class="form-input" id="price" placeholder="e.g., 29.99" min="0" step="0.01" required>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="quantity">Quantity *</label>
+                    <input type="number" class="form-input" id="quantity" placeholder="e.g., 5" min="0" required>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="location">Location (Optional)</label>
+                    <input type="text" class="form-input" id="location" placeholder="e.g., Shelf A3">
+                </div>
+
+                <div style="display: flex; gap: 12px; margin-top: 32px;">
+                    <button type="button" class="btn btn-outline" id="back-from-add">
+                        <i class="fas fa-arrow-left"></i> Back
+                    </button>
+                    <button type="submit" class="btn btn-primary" style="flex: 1;">
+                        <i class="fas fa-save"></i> Save Item
+                    </button>
+                </div>
+            </form>
+        </section>
+
+        <!-- Item Details Screen -->
+        <section id="detail-screen" class="screen">
+            <div id="detail-content">
+                <!-- Item details will be dynamically loaded here -->
+            </div>
+        </section>
+    </main>
+
+    <!-- Footer with Navigation -->
+    <footer class="footer">
+        <nav class="nav-tabs">
+            <a href="#" class="nav-tab active" data-screen="home">
+                <i class="fas fa-home"></i>
+                <span>Home</span>
+            </a>
+            <a href="#" class="nav-tab" data-screen="scan">
+                <i class="fas fa-camera"></i>
+                <span>Scan</span>
+            </a>
+            <a href="#" class="nav-tab" data-screen="add">
+                <i class="fas fa-plus-circle"></i>
+                <span>Add</span>
+            </a>
+        </nav>
+    </footer>
+
+    <!-- Hidden file input for image upload -->
+    <input type="file" id="image-upload" accept="image/*" style="display: none;">
+
+    <script>
+        // ==============================================
+        // DATA MANAGEMENT MODULE
+        // Handles all CRUD operations with localStorage
+        // ==============================================
+        const DataManager = (function() {
+            const STORAGE_KEY = 'mobileRepairInventory_v2';
+            
+            // Get all items from localStorage
+            function getAllItems() {
+                const items = localStorage.getItem(STORAGE_KEY);
+                return items ? JSON.parse(items) : [];
+            }
+            
+            // Save all items to localStorage
+            function saveAllItems(items) {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+            }
+            
+            // Add a new item
+            function addItem(item) {
+                const items = getAllItems();
+                items.push(item);
+                saveAllItems(items);
+                return item;
+            }
+            
+            // Update an existing item
+            function updateItem(id, updatedItem) {
+                const items = getAllItems();
+                const index = items.findIndex(item => item.id === id);
+                
+                if (index !== -1) {
+                    items[index] = { ...updatedItem, id };
+                    saveAllItems(items);
+                    return true;
+                }
+                
+                return false;
+            }
+            
+            // Delete an item
+            function deleteItem(id) {
+                const items = getAllItems();
+                const filteredItems = items.filter(item => item.id !== id);
+                saveAllItems(filteredItems);
+                return filteredItems.length !== items.length;
+            }
+            
+            // Get item by ID
+            function getItem(id) {
+                const items = getAllItems();
+                return items.find(item => item.id === id);
+            }
+            
+            // Search items by model name
+            function searchItems(query) {
+                const items = getAllItems();
+                if (!query.trim()) return items;
+                
+                return items.filter(item => 
+                    item.modelName.toLowerCase().includes(query.toLowerCase())
+                );
+            }
+            
+            // Generate a unique ID
+            function generateId() {
+                return Date.now().toString(36) + Math.random().toString(36).substr(2);
+            }
+            
+            // Initialize with sample data if empty
+            function initializeSampleData() {
+                if (getAllItems().length === 0) {
+                    const sampleItems = [
+                        {
+                            id: generateId(),
+                            modelName: 'iPhone 11 Screen',
+                            price: 24.99,
+                            quantity: 5,
+                            location: 'Shelf A1',
+                            createdAt: new Date().toISOString()
+                        },
+                        {
+                            id: generateId(),
+                            modelName: 'Samsung Galaxy S21 Glass',
+                            price: 19.99,
+                            quantity: 3,
+                            location: 'Shelf B2',
+                            createdAt: new Date().toISOString()
+                        },
+                        {
+                            id: generateId(),
+                            modelName: 'Google Pixel 6 Display',
+                            price: 29.99,
+                            quantity: 2,
+                            location: 'Shelf C3',
+                            createdAt: new Date().toISOString()
+                        }
+                    ];
+                    
+                    sampleItems.forEach(item => {
+                        addItem(item);
+                    });
+                }
+            }
+            
+            return {
+                getAllItems,
+                addItem,
+                updateItem,
+                deleteItem,
+                getItem,
+                searchItems,
+                generateId,
+                initializeSampleData
+            };
+        })();
+
+        // ==============================================
+        // CAMERA MODULE
+        // Handles camera access and image capture
+        // ==============================================
+        const CameraManager = (function() {
+            let stream = null;
+            let currentFacingMode = 'environment'; // 'environment' for rear, 'user' for front
+            let isCameraActive = false;
+            
+            // Get camera video element
+            const videoElement = document.getElementById('camera-video');
+            const canvasElement = document.getElementById('camera-canvas');
+            const placeholderElement = document.getElementById('camera-placeholder');
+            
+            // Start camera with specified facing mode
+            async function startCamera(facingMode = 'environment') {
+                try {
+                    // Stop existing stream if any
+                    if (stream) {
+                        stopCamera();
+                    }
+                    
+                    // Request camera access
+                    stream = await navigator.mediaDevices.getUserMedia({
+                        video: {
+                            facingMode: facingMode,
+                            width: { ideal: 1280 },
+                            height: { ideal: 720 }
+                        },
+                        audio: false
+                    });
+                    
+                    // Set video source and show video
+                    videoElement.srcObject = stream;
+                    videoElement.style.display = 'block';
+                    placeholderElement.style.display = 'none';
+                    
+                    // Wait for video to be ready
+                    await new Promise(resolve => {
+                        videoElement.onloadedmetadata = () => {
+                            videoElement.play();
+                            resolve();
+                        };
+                    });
+                    
+                    isCameraActive = true;
+                    currentFacingMode = facingMode;
+                    return true;
+                } catch (error) {
+                    console.error('Error accessing camera:', error);
+                    showCameraError();
+                    return false;
+                }
+            }
+            
+            // Stop camera
+            function stopCamera() {
+                if (stream) {
+                    stream.getTracks().forEach(track => track.stop());
+                    stream = null;
+                }
+                
+                videoElement.style.display = 'none';
+                placeholderElement.style.display = 'flex';
+                isCameraActive = false;
+            }
+            
+            // Toggle between front and rear camera
+            async function toggleCamera() {
+                const newFacingMode = currentFacingMode === 'environment' ? 'user' : 'environment';
+                return await startCamera(newFacingMode);
+            }
+            
+            // Capture image from camera
+            function captureImage() {
+                if (!isCameraActive) return null;
+                
+                // Set canvas dimensions to match video
+                canvasElement.width = videoElement.videoWidth;
+                canvasElement.height = videoElement.videoHeight;
+                
+                // Draw current video frame to canvas
+                const context = canvasElement.getContext('2d');
+                context.drawImage(videoElement, 0, 0, canvasElement.width, canvasElement.height);
+                
+                // Convert canvas to data URL
+                return canvasElement.toDataURL('image/jpeg', 0.8);
+            }
+            
+            // Show camera error message
+            function showCameraError() {
+                placeholderElement.innerHTML = `
+                    <i class="fas fa-video-slash"></i>
+                    <p>Camera access denied or not available</p>
+                    <p style="font-size: 0.875rem; margin-top: 8px;">Please allow camera access or use image upload</p>
+                `;
+            }
+            
+            // Check if camera is supported
+            function isCameraSupported() {
+                return !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
+            }
+            
+            return {
+                startCamera,
+                stopCamera,
+                toggleCamera,
+                captureImage,
+                isCameraActive: () => isCameraActive,
+                isCameraSupported
+            };
+        })();
+
+        // ==============================================
+        // OCR MODULE
+        // Handles text extraction from images using Tesseract.js
+        // ==============================================
+        const OCRManager = (function() {
+            let scannedResults = [];
+            
+            // Extract text from image using Tesseract.js
+            async function extractTextFromImage(imageData) {
+                try {
+                    showLoading('Extracting text from image...');
+                    
+                    // Initialize Tesseract worker
+                    const worker = await Tesseract.createWorker('eng');
+                    
+                    // Perform OCR on the image
+                    const { data: { text } } = await worker.recognize(imageData);
+                    
+                    // Terminate worker
+                    await worker.terminate();
+                    
+                    hideLoading();
+                    
+                    // Process extracted text to find model names
+                    return processExtractedText(text);
+                } catch (error) {
+                    console.error('OCR Error:', error);
+                    hideLoading();
+                    alert('Error processing image. Please try again.');
+                    return [];
+                }
+            }
+            
+            // Process extracted text to find mobile model names
+            function processExtractedText(text) {
+                // Common mobile model patterns
+                const modelPatterns = [
+                    /(iPhone\s*\d+\s*(Pro|Max|Plus|Mini)?)/gi,
+                    /(Samsung\s*Galaxy\s*(S|A|Z|Note|Fold)?\s*\d+)/gi,
+                    /(Google\s*Pixel\s*\d+)/gi,
+                    /(OnePlus\s*\d+)/gi,
+                    /(Xiaomi\s*(Mi|Redmi|Poco)?\s*\w+\s*\d+)/gi,
+                    /(Huawei\s*(P|Mate|Nova)?\s*\d+)/gi,
+                    /(Oppo\s*\w+\s*\d+)/gi,
+                    /(Vivo\s*\w+\s*\d+)/gi,
+                    /(Realme\s*\w+\s*\d+)/gi,
+                    /(Nokia\s*\d+)/gi,
+                    /(Sony\s*Xperia\s*\w+)/gi,
+                    /(LG\s*\w+\s*\d+)/gi,
+                    /(Motorola\s*\w+\s*\d+)/gi,
+                    /(Screen|Glass|Display|Battery)\s*(for\s*)?([A-Za-z0-9\s]+)/gi
+                ];
+                
+                const foundModels = new Set();
+                
+                // Check each pattern against the text
+                modelPatterns.forEach(pattern => {
+                    const matches = text.match(pattern);
+                    if (matches) {
+                        matches.forEach(match => {
+                            // Clean up the match
+                            let modelName = match.trim();
+                            
+                            // Capitalize first letter of each word
+                            modelName = modelName.split(/\s+/)
+                                .map(word => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
+                                .join(' ');
+                            
+                            // Add to set if not empty
+                            if (modelName.length > 3) {
+                                foundModels.add(modelName);
+                            }
+                        });
+                    }
+                });
+                
+                // Also look for any text that looks like a model name
+                const words = text.split(/\s+/);
+                for (let i = 0; i < words.length - 1; i++) {
+                    const word1 = words[i];
+                    const word2 = words[i + 1];
+                    
+                    // Check for patterns like "iPhone 12" or "Samsung S21"
+                    if ((word1.match(/iphone|samsung|google|oneplus|xiaomi|huawei|oppo|vivo|realme|nokia|sony|lg|motorola/i) &&
+                        word2.match(/\d+/)) ||
+                        (word1.match(/screen|glass|display|battery/i) && word2.match(/\w+/))) {
+                        
+                        const modelName = `${word1} ${word2}`.trim();
+                        foundModels.add(modelName);
+                    }
+                }
+                
+                // Convert set to array and create result objects
+                return Array.from(foundModels).map(modelName => ({
+                    id: DataManager.generateId(),
+                    modelName: modelName,
+                    price: generateRandomPrice(),
+                    quantity: 1,
+                    location: '',
+                    isFromOCR: true
+                }));
+            }
+            
+            // Generate a random price for detected models
+            function generateRandomPrice() {
+                const prices = [19.99, 24.99, 29.99, 34.99, 39.99, 44.99, 49.99];
+                return prices[Math.floor(Math.random() * prices.length)];
+            }
+            
+            // Get scanned results
+            function getScannedResults() {
+                return scannedResults;
+            }
+            
+            // Set scanned results
+            function setScannedResults(results) {
+                scannedResults = results;
+            }
+            
+            // Clear scanned results
+            function clearScannedResults() {
+                scannedResults = [];
+            }
+            
+            // Show loading overlay
+            function showLoading(message = 'Processing...') {
+                document.getElementById('loading-overlay').style.display = 'flex';
+                document.getElementById('loading-text').textContent = message;
+            }
+            
+            // Hide loading overlay
+            function hideLoading() {
+                document.getElementById('loading-overlay').style.display = 'none';
+            }
+            
+            return {
+                extractTextFromImage,
+                getScannedResults,
+                setScannedResults,
+                clearScannedResults,
+                showLoading,
+                hideLoading
+            };
+        })();
+
+        // ==============================================
+        // UI MANAGER MODULE
+        // Handles all UI updates and rendering
+        // ==============================================
+        const UIManager = (function() {
+            // Cache DOM elements
+            const elements = {
+                screens: {
+                    home: document.getElementById('home-screen'),
+                    scan: document.getElementById('scan-screen'),
+                    add: document.getElementById('add-screen'),
+                    detail: document.getElementById('detail-screen')
+                },
+                searchInput: document.getElementById('search-input'),
+                modelsList: document.getElementById('models-list'),
+                ocrResults: document.getElementById('ocr-results'),
+                detailContent: document.getElementById('detail-content'),
+                addItemForm: document.getElementById('add-item-form'),
+                navTabs: document.querySelectorAll('.nav-tab'),
+                addManualBtnHeader: document.getElementById('add-manual-btn-header')
+            };
+            
+            // Switch to a specific screen
+            function switchScreen(screenName) {
+                // Hide all screens
+                Object.values(elements.screens).forEach(screen => {
+                    screen.classList.remove('active');
+                });
+                
+                // Show the requested screen
+                if (elements.screens[screenName]) {
+                    elements.screens[screenName].classList.add('active');
+                }
+                
+                // Update navigation tabs
+                elements.navTabs.forEach(tab => {
+                    if (tab.getAttribute('data-screen') === screenName) {
+                        tab.classList.add('active');
+                    } else {
+                        tab.classList.remove('active');
+                    }
+                });
+                
+                // Show/hide header button
+                if (screenName === 'home') {
+                    elements.addManualBtnHeader.style.display = 'none';
+                    refreshHomeScreen();
+                } else {
+                    elements.addManualBtnHeader.style.display = 'flex';
+                }
+                
+                // Handle screen-specific setup
+                if (screenName === 'scan') {
+                    setupScanScreen();
+                } else if (screenName === 'home') {
+                    CameraManager.stopCamera();
+                }
+            }
+            
+            // Setup scan screen
+            async function setupScanScreen() {
+                // Clear previous results
+                OCRManager.clearScannedResults();
+                renderOCRResults([]);
+                
+                // Try to start camera if supported
+                if (CameraManager.isCameraSupported()) {
+                    await CameraManager.startCamera();
+                }
+            }
+            
+            // Render models list on home screen
+            function renderModelsList(models) {
+                const container = elements.modelsList;
+                
+                if (models.length === 0) {
+                    container.innerHTML = `
+                        <div class="empty-state">
+                            <i class="fas fa-box-open"></i>
+                            <h3>No models found</h3>
+                            <p>Add your first model by scanning or adding manually</p>
+                        </div>
+                    `;
+                    return;
+                }
+                
+                container.innerHTML = models.map(model => `
+                    <div class="card" data-id="${model.id}">
+                        <div class="card-header">
+                            <h3 class="card-title">${model.modelName}</h3>
+                            <span class="quantity-badge">${model.quantity} in stock</span>
+                        </div>
+                        <div class="card-content">
+                            <p class="card-subtitle">$${model.price.toFixed(2)}</p>
+                            <p class="card-subtitle">${model.location || 'No location set'}</p>
+                        </div>
+                    </div>
+                `).join('');
+            }
+            
+            // Render OCR results
+            function renderOCRResults(results) {
+                const container = elements.ocrResults;
+                
+                if (results.length === 0) {
+                    container.innerHTML = `
+                        <h3 style="margin-bottom: 16px; font-weight: 500;">Detected Models</h3>
+                        <div class="empty-state">
+                            <i class="fas fa-qrcode"></i>
+                            <h3>No models detected yet</h3>
+                            <p>Capture a photo or upload an image to scan for models</p>
+                        </div>
+                    `;
+                    return;
+                }
+                
+                container.innerHTML = `
+                    <h3 style="margin-bottom: 16px; font-weight: 500;">Detected Models (${results.length})</h3>
+                    <div class="card">
+                        ${results.map(result => `
+                            <div class="ocr-result-item">
+                                <span>${result.modelName}</span>
+                                <span>$${result.price.toFixed(2)}</span>
+                            </div>
+                        `).join('')}
+                    </div>
+                `;
+            }
+            
+            // Render item details
+            function renderItemDetails(item) {
+                const container = elements.detailContent;
+                
+                container.innerHTML = `
+                    <h2 style="margin-bottom: 20px; font-weight: 500;">Model Details</h2>
+                    <div class="card">
+                        <div class="details-list">
+                            <div class="detail-item">
+                                <span class="detail-label">Model Name:</span>
+                                <span class="detail-value">${item.modelName}</span>
+                            </div>
+                            <div class="detail-item">
+                                <span class="detail-label">Price:</span>
+                                <span class="detail-value">$${item.price.toFixed(2)}</span>
+                            </div>
+                            <div class="detail-item">
+                                <span class="detail-label">Quantity:</span>
+                                <span class="detail-value">${item.quantity}</span>
+                            </div>
+                            <div class="detail-item">
+                                <span class="detail-label">Location:</span>
+                                <span class="detail-value">${item.location || 'Not specified'}</span>
+                            </div>
+                            <div class="detail-item">
+                                <span class="detail-label">Added:</span>
+                                <span class="detail-value">${new Date(item.createdAt).toLocaleDateString()}</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div style="display: flex; gap: 12px; margin-top: 24px;">
+                        <button class="btn btn-outline" id="back-from-detail">
+                            <i class="fas fa-arrow-left"></i> Back
+                        </button>
+                        <button class="btn btn-warning" id="edit-item-btn" style="flex: 1;">
+                            <i class="fas fa-edit"></i> Edit Item
+                        </button>
+                        <button class="btn btn-danger" id="delete-item-btn">
+                            <i class="fas fa-trash"></i> Delete
+                        </button>
+                    </div>
+                `;
+            }
+            
+            // Show edit form for an item
+            function showEditForm(item) {
+                const container = elements.detailContent;
+                
+                container.innerHTML = `
+                    <h2 style="margin-bottom: 20px; font-weight: 500;">Edit Item</h2>
+                    <form id="edit-item-form">
+                        <div class="form-group">
+                            <label class="form-label" for="edit-model-name">Model Name *</label>
+                            <input type="text" class="form-input" id="edit-model-name" value="${item.modelName}" required>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="edit-price">Price ($) *</label>
+                            <input type="number" class="form-input" id="edit-price" value="${item.price}" min="0" step="0.01" required>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="edit-quantity">Quantity *</label>
+                            <input type="number" class="form-input" id="edit-quantity" value="${item.quantity}" min="0" required>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="edit-location">Location (Optional)</label>
+                            <input type="text" class="form-input" id="edit-location" value="${item.location || ''}">
+                        </div>
+                        <div style="display: flex; gap: 12px; margin-top: 32px;">
+                            <button type="button" class="btn btn-outline" id="cancel-edit-btn">
+                                <i class="fas fa-times"></i> Cancel
+                            </button>
+                            <button type="submit" class="btn btn-primary" style="flex: 1;">
+                                <i class="fas fa-save"></i> Save Changes
+                            </button>
+                        </div>
+                    </form>
+                `;
+            }
+            
+            // Refresh home screen with current data
+            function refreshHomeScreen() {
+                const items = DataManager.getAllItems();
+                renderModelsList(items);
+            }
+            
+            // Get form data for adding an item
+            function getAddFormData() {
+                return {
+                    modelName: document.getElementById('model-name').value,
+                    price: parseFloat(document.getElementById('price').value),
+                    quantity: parseInt(document.getElementById('quantity').value),
+                    location: document.getElementById('location').value || null
+                };
+            }
+            
+            // Clear add form
+            function clearAddForm() {
+                document.getElementById('add-item-form').reset();
+            }
+            
+            return {
+                elements,
+                switchScreen,
+                renderModelsList,
+                renderOCRResults,
+                renderItemDetails,
+                showEditForm,
+                refreshHomeScreen,
+                getAddFormData,
+                clearAddForm
+            };
+        })();
+
+        // ==============================================
+        // APP CONTROLLER
+        // Main application logic and event handling
+        // ==============================================
+        const AppController = (function() {
+            let currentItemId = null;
+            
+            // Initialize the app
+            function init() {
+                // Initialize sample data if needed
+                DataManager.initializeSampleData();
+                
+                // Load initial data
+                UIManager.refreshHomeScreen();
+                
+                // Set up event listeners
+                setupEventListeners();
+                
+                // Show home screen by default
+                UIManager.switchScreen('home');
+            }
+            
+            // Set up all event listeners
+            function setupEventListeners() {
+                const ui = UIManager.elements;
+                
+                // Search input
+                ui.searchInput.addEventListener('input', function() {
+                    const query = this.value;
+                    const results = DataManager.searchItems(query);
+                    UIManager.renderModelsList(results);
+                });
+                
+                // Navigation tabs
+                ui.navTabs.forEach(tab => {
+                    tab.addEventListener('click', function(e) {
+                        e.preventDefault();
+                        const screen = this.getAttribute('data-screen');
+                        UIManager.switchScreen(screen);
+                    });
+                });
+                
+                // Header add button
+                ui.addManualBtnHeader.addEventListener('click', function() {
+                    UIManager.switchScreen('add');
+                });
+                
+                // Add item form
+                ui.addItemForm.addEventListener('submit', function(e) {
+                    e.preventDefault();
+                    addNewItem();
+                });
+                
+                // Scan button on home screen
+                document.getElementById('scan-btn').addEventListener('click', function() {
+                    UIManager.switchScreen('scan');
+                });
+                
+                // Add manually button on home screen
+                document.getElementById('add-manual-btn').addEventListener('click', function() {
+                    UIManager.switchScreen('add');
+                });
+                
+                // Camera controls
+                document.getElementById('toggle-camera-btn').addEventListener('click', async function() {
+                    await CameraManager.toggleCamera();
+                });
+                
+                document.getElementById('capture-btn').addEventListener('click', async function() {
+                    await captureAndProcessImage();
+                });
+                
+                document.getElementById('upload-image-btn').addEventListener('click', function() {
+                    document.getElementById('image-upload').click();
+                });
+                
+                // Image upload
+                document.getElementById('image-upload').addEventListener('change', async function(e) {
+                    if (e.target.files && e.target.files[0]) {
+                        const file = e.target.files[0];
+                        await processUploadedImage(file);
+                    }
+                });
+                
+                // Save all models from scan
+                document.getElementById('save-all-btn').addEventListener('click', saveAllScannedModels);
+                
+                // Back buttons
+                document.addEventListener('click', function(e) {
+                    if (e.target.id === 'back-from-scan' || e.target.closest('#back-from-scan')) {
+                        UIManager.switchScreen('home');
+                    }
+                    
+                    if (e.target.id === 'back-from-add' || e.target.closest('#back-from-add')) {
+                        UIManager.switchScreen('home');
+                    }
+                    
+                    if (e.target.id === 'back-from-detail' || e.target.closest('#back-from-detail')) {
+                        UIManager.switchScreen('home');
+                    }
+                    
+                    if (e.target.id === 'cancel-edit-btn' || e.target.closest('#cancel-edit-btn')) {
+                        if (currentItemId) {
+                            const item = DataManager.getItem(currentItemId);
+                            UIManager.renderItemDetails(item);
+                        }
+                    }
+                });
+                
+                // Model card click (event delegation)
+                ui.modelsList.addEventListener('click', function(e) {
+                    const card = e.target.closest('.card');
+                    if (card) {
+                        const id = card.getAttribute('data-id');
+                        viewItemDetails(id);
+                    }
+                });
+                
+                // Event delegation for detail screen buttons
+                document.addEventListener('click', function(e) {
+                    // Edit item button
+                    if (e.target.id === 'edit-item-btn' || e.target.closest('#edit-item-btn')) {
+                        editItem(currentItemId);
+                    }
+                    
+                    // Delete item button
+                    if (e.target.id === 'delete-item-btn' || e.target.closest('#delete-item-btn')) {
+                        deleteItem(currentItemId);
+                    }
+                    
+                    // Edit form submission
+                    if (e.target.closest('#edit-item-form')) {
+                        const form = document.getElementById('edit-item-form');
+                        if (form && e.target.type === 'submit') {
+                            e.preventDefault();
+                            saveItemChanges(currentItemId);
+                        }
+                    }
+                });
+            }
+            
+            // Capture image from camera and process with OCR
+            async function captureAndProcessImage() {
+                if (!CameraManager.isCameraActive()) {
+                    alert('Camera is not active. Please allow camera access.');
+                    return;
+                }
+                
+                // Capture image
+                const imageData = CameraManager.captureImage();
+                if (!imageData) {
+                    alert('Failed to capture image. Please try again.');
+                    return;
+                }
+                
+                // Process image with OCR
+                await processImageWithOCR(imageData);
+            }
+            
+            // Process uploaded image with OCR
+            async function processUploadedImage(file) {
+                return new Promise((resolve, reject) => {
+                    const reader = new FileReader();
+                    
+                    reader.onload = async function(e) {
+                        const imageData = e.target.result;
+                        await processImageWithOCR(imageData);
+                        resolve();
+                    };
+                    
+                    reader.onerror = function() {
+                        alert('Failed to read image file.');
+                        reject();
+                    };
+                    
+                    reader.readAsDataURL(file);
+                });
+            }
+            
+            // Process image with OCR and display results
+            async function processImageWithOCR(imageData) {
+                // Extract text from image
+                const extractedModels = await OCRManager.extractTextFromImage(imageData);
+                
+                // Get existing scanned results
+                const existingResults = OCRManager.getScannedResults();
+                
+                // Combine with new results, avoiding duplicates
+                const combinedResults = [...existingResults];
+                extractedModels.forEach(newModel => {
+                    if (!combinedResults.some(existing => 
+                        existing.modelName.toLowerCase() === newModel.modelName.toLowerCase())) {
+                        combinedResults.push(newModel);
+                    }
+                });
+                
+                // Update scanned results
+                OCRManager.setScannedResults(combinedResults);
+                
+                // Display results
+                UIManager.renderOCRResults(combinedResults);
+                
+                // Show message if no models found
+                if (combinedResults.length === 0) {
+                    alert('No mobile models detected in the image. Please try with a clearer image or add manually.');
+                }
+            }
+            
+            // Save all scanned models to inventory
+            async function saveAllScannedModels() {
+                const scannedResults = OCRManager.getScannedResults();
+                
+                if (scannedResults.length === 0) {
+                    alert('No models to save. Please scan first.');
+                    return;
+                }
+                
+                // Add creation date and save each item
+                scannedResults.forEach(result => {
+                    if (result.isFromOCR) {
+                        const itemToSave = {
+                            ...result,
+                            createdAt: new Date().toISOString()
+                        };
+                        // Remove the temporary flag
+                        delete itemToSave.isFromOCR;
+                        
+                        DataManager.addItem(itemToSave);
+                    }
+                });
+                
+                // Clear scanned results
+                OCRManager.clearScannedResults();
+                
+                // Go back to home and refresh
+                UIManager.switchScreen('home');
+                UIManager.refreshHomeScreen();
+                
+                // Show success feedback
+                alert(`${scannedResults.length} models saved successfully!`);
+            }
+            
+            // Add a new item manually
+            function addNewItem() {
+                const formData = UIManager.getAddFormData();
+                
+                // Validate form data
+                if (!formData.modelName || !formData.price || !formData.quantity) {
+                    alert('Please fill in all required fields.');
+                    return;
+                }
+                
+                // Generate ID and add timestamp
+                const newItem = {
+                    ...formData,
+                    id: DataManager.generateId(),
+                    createdAt: new Date().toISOString()
+                };
+                
+                // Save to storage
+                DataManager.addItem(newItem);
+                
+                // Clear form and go back to home
+                UIManager.clearAddForm();
+                UIManager.switchScreen('home');
+                
+                // Show success feedback
+                alert('Item added successfully!');
+            }
+            
+            // View item details
+            function viewItemDetails(id) {
+                const item = DataManager.getItem(id);
+                if (item) {
+                    currentItemId = id;
+                    UIManager.renderItemDetails(item);
+                    UIManager.switchScreen('detail');
+                }
+            }
+            
+            // Edit item
+            function editItem(id) {
+                const item = DataManager.getItem(id);
+                if (item) {
+                    currentItemId = id;
+                    UIManager.showEditForm(item);
+                }
+            }
+            
+            // Save item changes
+            function saveItemChanges(id) {
+                const item = DataManager.getItem(id);
+                if (!item) return;
+                
+                // Get updated data from form
+                const updatedItem = {
+                    modelName: document.getElementById('edit-model-name').value,
+                    price: parseFloat(document.getElementById('edit-price').value),
+                    quantity: parseInt(document.getElementById('edit-quantity').value),
+                    location: document.getElementById('edit-location').value || null,
+                    createdAt: item.createdAt // Preserve creation date
+                };
+                
+                // Update in storage
+                const success = DataManager.updateItem(id, updatedItem);
+                
+                if (success) {
+                    // Go back to details view
+                    viewItemDetails(id);
+                    // Refresh home screen
+                    UIManager.refreshHomeScreen();
+                    // Show success feedback
+                    alert('Item updated successfully!');
+                }
+            }
+            
+            // Delete item
+            function deleteItem(id) {
+                if (confirm('Are you sure you want to delete this item?')) {
+                    const success = DataManager.deleteItem(id);
+                    
+                    if (success) {
+                        UIManager.switchScreen('home');
+                        UIManager.refreshHomeScreen();
+                        alert('Item deleted successfully!');
+                    }
+                }
+            }
+            
+            return {
+                init
+            };
+        })();
+
+        // ==============================================
+        // INITIALIZE APP WHEN DOM IS LOADED
+        // ==============================================
+        document.addEventListener('DOMContentLoaded', function() {
+            AppController.init();
+        });
+
+        // Handle page visibility change to stop camera when not visible
+        document.addEventListener('visibilitychange', function() {
+            if (document.hidden) {
+                CameraManager.stopCamera();
+            }
+        });
+    </script>
+</body>
+</html>
